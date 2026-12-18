@@ -1,0 +1,1700 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>小米汽车陪你迎新年 · 江浙沪皖十城联合年会</title>
+  <style>
+    :root {
+      --gold: #f5d38e;
+      --gold-deep: #c9923b;
+      --crimson: #b8294b;
+      --crimson-glow: #ff4d79;
+      --bg-dark: #070205;
+      --glass-bg: rgba(20, 6, 12, 0.56);
+      --glass-border: rgba(245, 211, 142, 0.28);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-dark);
+      font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Serif SC", sans-serif;
+      color: #f9efe2;
+      user-select: none;
+    }
+
+    canvas#scene {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+      touch-action: none;
+    }
+    canvas#scene:active {
+      cursor: grabbing;
+    }
+
+    /* 顶部极简品牌眉标 */
+    .top-badge {
+      position: fixed;
+      top: 26px;
+      left: 32px;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      opacity: 0;
+      transform: translateY(-10px);
+      transition: opacity 1.4s ease, transform 1.4s ease;
+      pointer-events: none;
+    }
+    .top-badge.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .top-badge .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--gold);
+      box-shadow: 0 0 12px var(--gold), 0 0 24px var(--crimson-glow);
+    }
+    .top-badge .label {
+      font-size: 12px;
+      letter-spacing: 0.28em;
+      color: rgba(245, 211, 142, 0.88);
+      text-transform: uppercase;
+      text-shadow: 0 0 16px rgba(245, 211, 142, 0.35);
+    }
+
+    /* 右上角水印徽章 */
+    .top-right-tag {
+      position: fixed;
+      top: 24px;
+      right: 32px;
+      z-index: 10;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(24, 7, 14, 0.45);
+      border: 1px solid rgba(245, 211, 142, 0.22);
+      backdrop-filter: blur(8px);
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      color: rgba(245, 211, 142, 0.82);
+      opacity: 0;
+      transition: opacity 1.4s ease;
+      pointer-events: none;
+    }
+    .top-right-tag.visible {
+      opacity: 1;
+    }
+
+    /* 底部居中优雅标题 */
+    .bottom-title {
+      position: fixed;
+      bottom: 52px;
+      left: 50%;
+      transform: translateX(-50%) translateY(14px);
+      z-index: 10;
+      text-align: center;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 1.8s ease, transform 1.8s ease;
+      white-space: nowrap;
+    }
+    .bottom-title.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    .bottom-title .en {
+      font-family: "Georgia", "Times New Roman", "Didot", serif;
+      font-style: italic;
+      font-size: clamp(22px, 3.2vw, 38px);
+      letter-spacing: 0.1em;
+      background: linear-gradient(180deg, #fff9ec 0%, #f5d38e 52%, #c98f3a 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 18px rgba(245, 211, 142, 0.42));
+    }
+    .bottom-title .sub {
+      margin-top: 4px;
+      font-size: 12px;
+      letter-spacing: 0.42em;
+      color: rgba(255, 232, 200, 0.72);
+    }
+
+    /* 右下角高级玻璃拟态邀请函卡片 */
+    .invite-card {
+      position: fixed;
+      right: 36px;
+      bottom: 76px;
+      width: min(356px, calc(100vw - 36px));
+      z-index: 15;
+      padding: 26px 26px 22px;
+      border-radius: 16px;
+      background: linear-gradient(145deg, rgba(28, 7, 15, 0.72), rgba(14, 4, 9, 0.82));
+      border: 1px solid var(--glass-border);
+      box-shadow:
+        0 20px 60px rgba(0, 0, 0, 0.65),
+        inset 0 1px 0 rgba(255, 234, 190, 0.22),
+        0 0 36px rgba(184, 41, 75, 0.16);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      opacity: 0;
+      transform: translateY(24px) scale(0.97);
+      pointer-events: none;
+      transition: opacity 1.3s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 1.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .invite-card.visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+    .invite-card.hidden-by-user {
+      opacity: 0 !important;
+      transform: translateY(18px) scale(0.96) !important;
+      pointer-events: none !important;
+    }
+
+    .card-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      letter-spacing: 0.26em;
+      color: var(--gold);
+      margin-bottom: 10px;
+    }
+    .card-kicker::before {
+      content: "";
+      display: inline-block;
+      width: 18px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--gold));
+    }
+
+    .card-title {
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      line-height: 1.35;
+      background: linear-gradient(120deg, #fffaf0 0%, #f5d38e 55%, #f0b36a 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 6px;
+    }
+
+    .card-subtitle {
+      font-size: 13px;
+      letter-spacing: 0.16em;
+      color: rgba(255, 214, 224, 0.85);
+      margin-bottom: 16px;
+    }
+
+    .card-divider {
+      height: 1px;
+      background: linear-gradient(90deg, rgba(245, 211, 142, 0.45), rgba(184, 41, 75, 0.35), transparent);
+      margin-bottom: 14px;
+    }
+
+    .card-meta {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 8px 14px;
+      font-size: 13px;
+      line-height: 1.5;
+      margin-bottom: 16px;
+    }
+    .card-meta .k {
+      color: rgba(245, 211, 142, 0.72);
+      letter-spacing: 0.18em;
+      font-size: 12px;
+    }
+    .card-meta .v {
+      color: #fff6ea;
+      letter-spacing: 0.06em;
+      font-weight: 500;
+    }
+
+    .card-poem {
+      font-size: 12.5px;
+      line-height: 1.85;
+      color: rgba(249, 239, 226, 0.76);
+      letter-spacing: 0.05em;
+      margin-bottom: 18px;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .btn-rsvp {
+      flex: 1;
+      height: 38px;
+      border: none;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #f5d38e 0%, #d4963f 55%, #b8294b 100%);
+      color: #1a060b;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.18em;
+      cursor: pointer;
+      box-shadow: 0 6px 24px rgba(212, 150, 63, 0.32);
+      transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+    }
+    .btn-rsvp:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.08);
+      box-shadow: 0 8px 28px rgba(245, 211, 142, 0.45);
+    }
+    .btn-rsvp:active {
+      transform: scale(0.98);
+    }
+    .btn-rsvp.confirmed {
+      background: linear-gradient(135deg, rgba(245, 211, 142, 0.2), rgba(184, 41, 75, 0.32));
+      color: var(--gold);
+      border: 1px solid rgba(245, 211, 142, 0.55);
+      box-shadow: 0 0 20px rgba(245, 211, 142, 0.2);
+    }
+
+    /* 底部极简控制条 */
+    .controls-left, .controls-right {
+      position: fixed;
+      bottom: 18px;
+      z-index: 20;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .controls-left { left: 22px; }
+    .controls-right { right: 22px; }
+
+    .pill-btn {
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(20, 6, 12, 0.55);
+      border: 1px solid rgba(245, 211, 142, 0.24);
+      color: rgba(245, 211, 142, 0.85);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      transition: all 0.25s ease;
+    }
+    .pill-btn:hover {
+      background: rgba(245, 211, 142, 0.16);
+      border-color: rgba(245, 211, 142, 0.55);
+      color: #fff8eb;
+    }
+    .pill-btn.active {
+      background: rgba(184, 41, 75, 0.36);
+      border-color: rgba(245, 211, 142, 0.6);
+      color: #fff5e4;
+    }
+
+    /* 确认赴约回执/报名弹窗 */
+    .rsvp-toast {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.92);
+      z-index: 30;
+      width: min(390px, calc(100vw - 32px));
+      padding: 26px 24px 22px;
+      border-radius: 18px;
+      background: linear-gradient(160deg, rgba(36, 9, 18, 0.94), rgba(14, 3, 8, 0.96));
+      border: 1px solid rgba(245, 211, 142, 0.45);
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.85), 0 0 50px rgba(245, 211, 142, 0.16);
+      backdrop-filter: blur(18px);
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .rsvp-toast.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+      pointer-events: auto;
+    }
+    .rsvp-toast .star-icon {
+      font-size: 24px;
+      color: var(--gold);
+      text-shadow: 0 0 20px var(--gold);
+      margin-bottom: 6px;
+    }
+    .rsvp-toast h3 {
+      font-size: 18px;
+      letter-spacing: 0.14em;
+      color: #fff6e6;
+      margin-bottom: 6px;
+    }
+    .rsvp-toast p {
+      font-size: 12.5px;
+      line-height: 1.7;
+      color: rgba(249, 239, 226, 0.78);
+      margin-bottom: 14px;
+    }
+    .rsvp-form {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      text-align: left;
+      margin-bottom: 16px;
+    }
+    .rsvp-form input, .rsvp-form select {
+      width: 100%;
+      height: 38px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(245, 211, 142, 0.28);
+      background: rgba(255, 248, 235, 0.06);
+      color: #fff6ea;
+      font-size: 13px;
+      outline: none;
+    }
+    .rsvp-form input:focus, .rsvp-form select:focus {
+      border-color: var(--gold);
+      background: rgba(245, 211, 142, 0.1);
+    }
+    .rsvp-form select option {
+      background: #1b060d;
+      color: #fff6ea;
+    }
+    .rsvp-form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .rsvp-toast .pass-code {
+      display: inline-block;
+      padding: 6px 16px;
+      border-radius: 8px;
+      background: rgba(245, 211, 142, 0.1);
+      border: 1px dashed rgba(245, 211, 142, 0.42);
+      color: var(--gold);
+      font-size: 12px;
+      letter-spacing: 0.2em;
+      margin-bottom: 14px;
+    }
+    .rsvp-toast .modal-btns {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+    .rsvp-toast button {
+      padding: 9px 22px;
+      border-radius: 999px;
+      border: 1px solid rgba(245, 211, 142, 0.45);
+      background: rgba(245, 211, 142, 0.12);
+      color: var(--gold);
+      font-size: 12.5px;
+      letter-spacing: 0.14em;
+      cursor: pointer;
+    }
+    .rsvp-toast button.primary {
+      background: linear-gradient(135deg, #f5d38e 0%, #d4963f 60%, #b8294b 100%);
+      color: #1a060b;
+      border: none;
+      font-weight: 600;
+    }
+
+    @media (max-width: 768px) {
+      .top-badge { top: 14px; left: 14px; gap: 8px; }
+      .top-badge .label { font-size: 10px; letter-spacing: 0.16em; }
+      .top-right-tag { top: 12px; right: 14px; font-size: 10px; padding: 4px 10px; }
+      .bottom-title {
+        bottom: auto;
+        top: 44px;
+      }
+      .bottom-title .en { font-size: 20px; }
+      .bottom-title .sub { font-size: 10px; letter-spacing: 0.28em; }
+      .invite-card {
+        right: 14px;
+        left: 14px;
+        width: auto;
+        bottom: 54px;
+        padding: 16px 18px 14px;
+      }
+      .card-title { font-size: 19px; }
+      .card-subtitle { font-size: 12px; margin-bottom: 10px; }
+      .card-divider { margin-bottom: 10px; }
+      .card-meta { font-size: 12px; gap: 5px 10px; margin-bottom: 10px; }
+      .card-poem { font-size: 11.5px; line-height: 1.65; margin-bottom: 12px; }
+      .btn-rsvp { height: 36px; font-size: 12.5px; }
+      .controls-left { left: 10px; bottom: 10px; gap: 5px; }
+      .controls-right { right: 10px; bottom: 10px; gap: 5px; }
+      .pill-btn { padding: 5px 9px; font-size: 10px; letter-spacing: 0.04em; }
+    }
+  
+#gate{position:fixed;inset:0;z-index:999;display:flex;align-items:center;justify-content:center;flex-direction:column;background:radial-gradient(ellipse at 50% 130%,#b93f22,transparent 58%),radial-gradient(ellipse at center,#451422,#100910 80%);color:#ffe1ac;text-align:center}
+#gate:before{content:"";position:absolute;inset:4%;border:1px solid #edc28055;pointer-events:none}
+#gate h1{font:600 min(7vw,10vh) serif;letter-spacing:.09em;margin:4vh 0 2vh}
+#gate p,#gate small{letter-spacing:.12em;font-size:clamp(12px,1.45vw,22px)}
+#enter{border:none;border-radius:40px;background:linear-gradient(120deg,#fff0c3,#ecac62);color:#561c17;font:bold 19px sans-serif;padding:16px 42px;margin:6vh 0 4vh;cursor:pointer}
+.controls-left{left:0;right:0;bottom:2vh;justify-content:center;flex-wrap:wrap;transition:opacity .3s;z-index:40}
+.controls-left .pill-btn{min-height:48px;padding:0 1.3vw;font-size:clamp(14px,1.4vw,22px);background-color:#190e18dd}
+.quiet .controls-left{opacity:0;pointer-events:none}
+#bottomTitle{bottom:15vh;pointer-events:none}
+#inviteCard.manual{opacity:1;transform:translateY(-50%);top:46%;bottom:auto;max-height:68vh;overflow:auto;pointer-events:auto}
+@media(max-width:800px){#bottomTitle{display:none}#inviteCard.manual{left:5%;width:90%;top:38%;max-height:58vh}}
+</style>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <div class="top-badge" id="topBadge">
+    <span class="dot"></span>
+    <span class="label">XIAOMI EV · 2027 NEW YEAR GALA</span>
+  </div>
+
+  <div class="top-right-tag" id="topRightTag">宜兴 · 窑湖小镇</div>
+
+  <div class="bottom-title" id="bottomTitle">
+    <div class="en">Gilded Night 2027</div>
+    <div class="sub">小米汽车陪你迎新年</div>
+  </div>
+
+  <aside class="invite-card" id="inviteCard">
+    <div class="card-kicker">INVITATION · 盛典邀约</div>
+    <div class="card-title">小米汽车陪你迎新年</div>
+    <div class="card-subtitle">江浙沪皖十城联合年会</div>
+    <div class="card-divider"></div>
+    <div class="card-meta">
+      <span class="k">时间</span><span class="v">2027年1月9日（周六）</span>
+      <span class="k">地点</span><span class="v">江苏宜兴 · 窑湖小镇</span>
+    </div>
+    <div class="card-poem">
+      十城奔赴，星河同耀。<br />
+      愿这个冬夜，以鎏金烟火为序，<br />
+      与热爱同行，共赴 2027 崭新征程。
+    </div>
+    </aside>
+
+  <div class="controls-left">
+    <button class="pill-btn" id="replayBtn">重播开场</button>
+    <button class="pill-btn" id="fireworkBtn">绽放烟花</button>
+<button class="pill-btn" id="full">全屏</button>
+    <button class="pill-btn" id="viewBtn">远景星海</button>
+    <button class="pill-btn" id="cardToggleBtn">隐藏卡片</button>
+    <button class="pill-btn active" id="audioBtn">新年乐章：开</button>
+  </div>
+
+  <section id="gate"><small>✦　2027　·　宜兴 窑湖小镇　✦</small>
+<h1>小米汽车陪你迎新年</h1><p>江浙沪皖十城联合年会　 /　 2027.01.09</p>
+<button id="enter">开启烟花与音乐</button>
+<small>请停车后观赏　·　轻触放烟花　·　滑动转视角</small></section><script>
+    (() => {
+      const canvas = document.getElementById('scene');
+      const ctx = canvas.getContext('2d');
+
+      let W = 0, H = 0, DPR = Math.min(window.devicePixelRatio || 1, 1.25);
+      function resize() {
+        W = window.innerWidth;
+        H = window.innerHeight;
+        DPR=Math.min(1.25,window.devicePixelRatio||1,Math.sqrt(2100000/(W*H)));
+        canvas.width = W * DPR;
+        canvas.height = H * DPR;
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      // ==================== 配色：鎏金绯红 ====================
+      const PALETTE = {
+        goldBright: [255, 244, 214],
+        gold:       [245, 206, 126],
+        goldDeep:   [212, 146, 56],
+        crimson:    [214, 52, 92],
+        crimsonSoft:[255, 118, 152],
+        champagne:  [255, 224, 186],
+        white:      [255, 252, 246]
+      };
+
+      const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a.toFixed(3)})`;
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+      const easeOutCubic = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+      const easeInOutCubic = t => {
+        t = clamp(t, 0, 1);
+        return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      };
+
+      // ==================== 3D 相机与交互（长焦视角，消除广角畸变） ====================
+      const camera = {
+        yaw: -0.52,
+        targetYaw: -0.52,
+        pitch: 0.12,
+        targetPitch: 0.12,
+        dist: 1060,
+        targetDist: 1060,
+        farMode: false,
+        dragging: false,
+        lastX: 0,
+        lastY: 0
+      };
+
+      function project(x, y, z) {
+        const cy = Math.cos(camera.yaw), sy = Math.sin(camera.yaw);
+        const cp = Math.cos(camera.pitch), sp = Math.sin(camera.pitch);
+
+        // 绕 Y 轴旋转
+        let x1 = x * cy - z * sy;
+        let z1 = x * sy + z * cy;
+        // 绕 X 轴俯仰
+        let y2 = y * cp - z1 * sp;
+        let z2 = y * sp + z1 * cp;
+
+        // 长焦镜头 FOV：自动适配手机竖屏与电脑横屏，保证整车比例端正且不被底部卡片遮挡
+        const isPortrait = H > W;
+        const fov = isPortrait ? W * 1.95 : Math.min(W, H) * 1.48;
+        const dz = z2 + camera.dist;
+        if (dz < 120) return null;
+        const scale = fov / dz;
+        const cx = W * 0.5;
+        const horizonY = isPortrait ? H * 0.45 : H * 0.62;
+        return {
+          x: cx + x1 * scale,
+          y: horizonY - y2 * scale,
+          scale,
+          depth: dz,
+          zCam: z2
+        };
+      }
+
+      // 鼠标/触摸拖拽旋转与缩放
+      canvas.addEventListener('pointerdown', e => {
+        camera.dragging = true;
+        camera.lastX = e.clientX;
+        camera.lastY = e.clientY;
+        camera.downX = e.clientX;
+        camera.downY = e.clientY;
+      });
+      window.addEventListener('pointermove', e => {
+        if (!camera.dragging) return;
+        const dx = e.clientX - camera.lastX;
+        const dy = e.clientY - camera.lastY;
+        camera.targetYaw += dx * 0.0055;
+        camera.targetPitch = clamp(camera.targetPitch + dy * 0.0035, -0.22, 0.55);
+        camera.lastX = e.clientX;
+        camera.lastY = e.clientY;
+      });
+      window.addEventListener('pointerup', e => {
+        if (camera.dragging) {
+          const moved = Math.hypot(e.clientX - camera.downX, e.clientY - camera.downY);
+          if (moved < 6 && elapsed > 2.5) {
+            spawnFireworkAtScreen(e.clientX, e.clientY);
+          }
+        }
+        camera.dragging = false;
+      });
+      canvas.addEventListener('wheel', e => {
+        e.preventDefault();
+        camera.targetDist = clamp(camera.targetDist + e.deltaY * 0.7, 760, 1850);
+      }, { passive: false });
+
+      // ==================== 预生成柔和发光精灵（性能极佳） ====================
+      function createGlowSprite(r, g, b) {
+        const s = document.createElement('canvas');
+        s.width = 64;
+        s.height = 64;
+        const gctx = s.getContext('2d');
+        const grad = gctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+        grad.addColorStop(0, `rgba(255,255,255,1)`);
+        grad.addColorStop(0.18, `rgba(${r},${g},${b},0.92)`);
+        grad.addColorStop(0.5, `rgba(${r},${g},${b},0.28)`);
+        grad.addColorStop(1, `rgba(${r},${g},${b},0)`);
+        gctx.fillStyle = grad;
+        gctx.fillRect(0, 0, 64, 64);
+        return s;
+      }
+
+      const SPRITES = {
+        gold: createGlowSprite(245, 206, 126),
+        goldDeep: createGlowSprite(222, 148, 52),
+        crimson: createGlowSprite(235, 58, 102),
+        rose: createGlowSprite(255, 138, 168),
+        white: createGlowSprite(255, 248, 232)
+      };
+
+      function drawGlow(sprite, x, y, radius, alpha) {
+        if (alpha <= 0.01 || radius <= 0.2) return;
+        ctx.globalAlpha = clamp(alpha, 0, 1);
+        ctx.drawImage(sprite, x - radius, y - radius, radius * 2, radius * 2);
+      }
+
+      // ==================== 背景：窑湖夜色 + 远山飞檐剪影 + 绯红鎏金云霭 ====================
+      const bgStars = Array.from({ length: 160 }, () => ({
+        x: Math.random(),
+        y: Math.random() * 0.58,
+        r: 0.6 + Math.random() * 1.4,
+        phase: Math.random() * Math.PI * 2,
+        speed: 0.8 + Math.random() * 1.8
+      }));
+
+      // 飘落鎏金星屑
+      const snowDust = Array.from({ length: 120 }, () => ({
+        x: Math.random() * 1.2 - 0.1,
+        y: Math.random(),
+        vx: (Math.random() - 0.5) * 0.015,
+        vy: 0.02 + Math.random() * 0.045,
+        r: 0.8 + Math.random() * 2.1,
+        alpha: 0.25 + Math.random() * 0.55,
+        isCrimson: Math.random() < 0.25
+      }));
+
+      // 湖面星海粒子（拉远视角时非常震撼）
+      const lakeStars = Array.from({ length: 520 }, () => {
+        const angle = Math.random() * Math.PI * 2;
+        const rad = 110 + Math.pow(Math.random(), 0.72) * 760;
+        return {
+          x: Math.cos(angle) * rad,
+          z: Math.sin(angle) * rad,
+          size: 0.9 + Math.random() * 2.2,
+          phase: Math.random() * Math.PI * 2,
+          sprite: Math.random() < 0.75 ? SPRITES.gold : SPRITES.crimson
+        };
+      });
+
+      function drawBackground(t) {
+        const horizonY = H > W ? H * 0.45 : H * 0.62;
+
+        // 1. 深邃鎏金绯红夜空
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
+        skyGrad.addColorStop(0, '#060104');
+        skyGrad.addColorStop(0.45, '#17040c');
+        skyGrad.addColorStop(0.82, '#2c0a16');
+        skyGrad.addColorStop(1, '#3d141b');
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, W, horizonY + 2);
+
+        // 2. 窑湖湖面底色
+        const lakeGrad = ctx.createLinearGradient(0, horizonY, 0, H);
+        lakeGrad.addColorStop(0, '#240912');
+        lakeGrad.addColorStop(0.35, '#110409');
+        lakeGrad.addColorStop(1, '#050103');
+        ctx.fillStyle = lakeGrad;
+        ctx.fillRect(0, horizonY, W, H - horizonY);
+
+        // 3. 绯红与鎏金流动极光云霭
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < 3; i++) {
+          const cx = W * (0.25 + i * 0.26 + Math.sin(t * 0.22 + i * 2) * 0.06);
+          const cy = horizonY * (0.32 + Math.cos(t * 0.18 + i) * 0.08);
+          const rx = W * (0.34 + i * 0.06);
+          const ry = H * 0.16;
+          const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, rx);
+          if (i === 1) {
+            grad.addColorStop(0, 'rgba(245, 190, 100, 0.12)');
+            grad.addColorStop(0.5, 'rgba(184, 41, 75, 0.08)');
+            grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          } else {
+            grad.addColorStop(0, 'rgba(196, 36, 82, 0.14)');
+            grad.addColorStop(0.55, 'rgba(120, 20, 48, 0.05)');
+            grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          }
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, rx, ry, Math.sin(t * 0.1 + i) * 0.15, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // 4. 远景星辰
+        for (const s of bgStars) {
+          const a = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(t * s.speed + s.phase));
+          ctx.fillStyle = `rgba(255, 236, 204, ${a.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(s.x * W, s.y * H, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 5. 宜兴远山 & 窑湖小镇剪影
+        ctx.fillStyle = '#0d0307';
+        ctx.beginPath();
+        ctx.moveTo(0, horizonY);
+        for (let x = 0; x <= W; x += 24) {
+          const nx = x / W;
+          const hill =
+            Math.sin(nx * 5.2 + 0.4) * 18 +
+            Math.sin(nx * 11.5) * 8 +
+            Math.cos(nx * 2.4) * 14;
+          ctx.lineTo(x, horizonY - 14 - Math.max(0, hill));
+        }
+        ctx.lineTo(W, horizonY);
+        ctx.closePath();
+        ctx.fill();
+
+        // 地平线暖金微光带
+        const hGlow = ctx.createLinearGradient(0, horizonY - 10, 0, horizonY + 18);
+        hGlow.addColorStop(0, 'rgba(245, 206, 126, 0)');
+        hGlow.addColorStop(0.5, 'rgba(245, 186, 110, 0.16)');
+        hGlow.addColorStop(1, 'rgba(245, 206, 126, 0)');
+        ctx.fillStyle = hGlow;
+        ctx.fillRect(0, horizonY - 10, W, 28);
+      }
+
+      // ==================== 核心 3D 粒子系统（全息线框雕塑：小米 SU7 + 光环尾灯） ====================
+      const carParticles = [];
+
+      // 精准对照小米 SU7 官图测绘的侧面轮廓插值表 (x: -215 车尾 -> +215 车头，流畅低趴无老爷车陡坡)
+      const SU7_ROOF_PTS = [
+        [-215, 58], [-206, 70], [-185, 76], [-155, 84], [-115, 96],
+        [-70, 106], [-25, 111], [15, 110],  [50, 99],   [88, 78],
+        [120, 68],  [160, 62],  [195, 52],  [212, 38],  [216, 22]
+      ];
+      function samplePolyline(pts, x) {
+        if (x <= pts[0][0]) return pts[0][1];
+        if (x >= pts[pts.length - 1][0]) return pts[pts.length - 1][1];
+        for (let i = 0; i < pts.length - 1; i++) {
+          const [x0, y0] = pts[i], [x1, y1] = pts[i + 1];
+          if (x >= x0 && x <= x1) {
+            const t = (x - x0) / (x1 - x0);
+            const st = t * t * (3 - 2 * t);
+            return y0 + (y1 - y0) * st;
+          }
+        }
+        return pts[0][1];
+      }
+
+      function carRoofY(x) {
+        return samplePolyline(SU7_ROOF_PTS, x);
+      }
+
+      // 车身宽体肩线高度（侧窗下沿，流畅前倾）
+      function carBeltY(x) {
+        const t = clamp((x + 215) / 430, 0, 1);
+        return lerp(72, 50, Math.pow(t, 1.15));
+      }
+
+      // 车体下沿半宽
+      function carBodyHalfW(x) {
+        let w = 88;
+        if (x > 135) {
+          const t = clamp((x - 135) / 85, 0, 1);
+          w *= 1 - 0.34 * t * t;
+        } else if (x < -145) {
+          const t = clamp((-145 - x) / 71, 0, 1);
+          w *= 1 - 0.22 * t * t;
+        }
+        // 后轮拱宽体肌肉外扩
+        w += Math.exp(-Math.pow((x + 120) / 48, 2)) * 7;
+        return w;
+      }
+
+      // 车顶温室半宽（明显向内收束，形成优雅溜背肩线）
+      function carRoofHalfW(x) {
+        const bodyW = carBodyHalfW(x);
+        if (x > 92 || x < -168) return bodyW * 0.76;
+        return bodyW * 0.64;
+      }
+
+      function makeRandomOrigin(i) {
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos(2 * Math.random() - 1);
+        const burstR = 95 + Math.random() * 260;
+        const bx = Math.sin(phi) * Math.cos(theta) * burstR;
+        const by = 120 + Math.cos(phi) * burstR * 0.8;
+        const bz = Math.sin(phi) * Math.sin(theta) * burstR;
+
+        const side = i % 2 === 0 ? 1 : -1;
+        const u = Math.random();
+        const v = Math.random();
+        const wx = side * (22 + u * 235);
+        const wy = 110 + Math.sin(u * Math.PI * 0.85) * 90 + (v - 0.5) * (70 * (1 - u * 0.55)) + u * 30;
+        const wz = (v - 0.5) * 55 - Math.pow(u, 1.4) * 60;
+        return { bx, by, bz, wx, wy, wz, side };
+      }
+
+      function buildCarParticles() {
+        carParticles.length = 0;
+        let idx = 0;
+
+        function pushCarPt(tx, ty, tz, sprite, size, role = 'body', wheelMeta = null) {
+          const o = makeRandomOrigin(idx++);
+          carParticles.push({
+            ...o,
+            tx, ty, tz,
+            size,
+            role,
+            wheelMeta,
+            phase: Math.random() * Math.PI * 2,
+            twinkleSpeed: 1.4 + Math.random() * 2.2,
+            sprite,
+            wingSprite: o.side === 1 ? SPRITES.gold : SPRITES.crimson
+          });
+        }
+
+        // 工具：在两点间生成平滑光丝粒子
+        function pushLine(x1, y1, z1, x2, y2, z2, steps, sprite, size, role = 'outline') {
+          for (let i = 0; i <= steps; i++) {
+            const t = i / steps;
+            pushCarPt(lerp(x1, x2, t), lerp(y1, y2, t), lerp(z1, z2, t), sprite, size, role);
+          }
+        }
+
+        // 1. 车顶左右溜背主拱线 + 车顶中脊线（清晰勾勒 SU7 标志性穹顶）
+        for (let i = 0; i <= 110; i++) {
+          const x = lerp(-175, 92, i / 110);
+          const ry = carRoofY(x);
+          const rw = carRoofHalfW(x);
+          pushCarPt(x, ry, rw, SPRITES.gold, 2.2, 'outline');
+          pushCarPt(x, ry, -rw, SPRITES.gold, 2.2, 'outline');
+          if (i % 3 === 0) {
+            pushCarPt(x, ry + 3.5, 0, SPRITES.white, 1.5, 'outline');
+          }
+        }
+
+        // 2. 引擎盖双隆起筋线 + 俯冲前唇线（超跑级前脸立体感）
+        for (let i = 0; i <= 65; i++) {
+          const t = i / 65;
+          const x = lerp(92, 218, t);
+          const ry = carRoofY(x);
+          const bw = carBodyHalfW(x);
+          for (const s of [-1, 1]) {
+            // 前翼子板隆起线
+            const bulge = Math.sin(t * Math.PI) * 5;
+            pushCarPt(x, ry + bulge, s * bw * 0.72, SPRITES.gold, 2.0, 'outline');
+            // 引擎盖边缘线
+            if (i % 2 === 0) {
+              pushCarPt(x, ry - 2, s * bw * 0.94, SPRITES.goldDeep, 1.7, 'outline');
+            }
+          }
+        }
+
+        // 3. 凌厉宽体腰线 & 侧裙底线（精准避开前后轮拱并描出半圆轮眉！）
+        for (const s of [-1, 1]) {
+          for (let i = 0; i <= 150; i++) {
+            const x = lerp(-212, 214, i / 150);
+            const by = carBeltY(x);
+            const bw = carBodyHalfW(x);
+            // 高腰线（全车贯通）
+            pushCarPt(x, by, s * bw, SPRITES.gold, 2.0, 'outline');
+
+            // 侧裙底线（避开轮拱区）
+            const inFrontArch = Math.abs(x - 134) < 40;
+            const inRearArch = Math.abs(x + 132) < 40;
+            if (!inFrontArch && !inRearArch && i % 2 === 0) {
+              pushCarPt(x, 20, s * bw * 0.98, SPRITES.goldDeep, 1.8, 'outline');
+            }
+          }
+
+          // 前后半圆轮眉拱线（轮拱内部完全镂空给轮胎）
+          for (const wx of [134, -132]) {
+            const bw = carBodyHalfW(wx);
+            for (let i = 0; i <= 32; i++) {
+              const a = lerp(0.05, Math.PI - 0.05, i / 32);
+              const ax = wx + Math.cos(a) * 39;
+              const ay = 32 + Math.sin(a) * 37;
+              pushCarPt(ax, ay, s * (bw + 1), SPRITES.gold, 2.0, 'outline');
+            }
+          }
+
+          // 4. 水滴形侧窗下沿与 B 柱（车窗玻璃保持完全通透！）
+          for (let i = 0; i <= 56; i++) {
+            const x = lerp(-136, 86, i / 56);
+            const wy = carBeltY(x) + 3;
+            const ww = carBodyHalfW(x) * 0.92;
+            pushCarPt(x, wy, s * ww, SPRITES.white, 1.6, 'outline');
+          }
+          // B 柱斜撑
+          pushLine(-12, carBeltY(-12) + 3, s * carBodyHalfW(-12) * 0.9, -4, carRoofY(-4), s * carRoofHalfW(-4), 10, SPRITES.goldDeep, 1.5);
+
+          // 5. 左右外后视镜（瞬间拉满真车辨识度！）
+          const mx = 74, my = carBeltY(74) + 6, mz = s * (carBodyHalfW(74) + 12);
+          pushLine(mx, my - 2, s * carBodyHalfW(74), mx, my, mz, 5, SPRITES.gold, 1.6);
+          for (let i = 0; i < 10; i++) {
+            const a = (i / 10) * Math.PI * 2;
+            pushCarPt(mx + Math.cos(a) * 6, my + Math.sin(a) * 4, mz + s * 2, SPRITES.white, 1.6, 'outline');
+          }
+        }
+
+        // 6. 横向全息曲面肋线（前唇、前挡下沿、车顶前/后沿、鸭尾，塑造 3D 立体感）
+        const crossXs = [216, 198, 92, 14, -168, -212];
+        for (const cx of crossXs) {
+          const isRoof = cx <= 92 && cx >= -168;
+          const halfW = isRoof ? carRoofHalfW(cx) : carBodyHalfW(cx) * 0.92;
+          const baseY = carRoofY(cx);
+          for (let i = 0; i <= 26; i++) {
+            const u = (i / 26) * 2 - 1;
+            const z = u * halfW;
+            const arch = Math.cos(u * Math.PI * 0.5) * (isRoof ? 4.5 : 3);
+            const curveX = cx - Math.pow(Math.abs(u), 2) * (cx > 150 ? 14 : 6);
+            pushCarPt(curveX, baseY + arch, z, SPRITES.gold, 1.7, 'outline');
+          }
+        }
+        // 前脸下进气格栅与左右导流风道
+        pushLine(218, 22, -52, 218, 22, 52, 22, SPRITES.goldDeep, 1.8);
+        pushLine(214, 34, -48, 214, 34, 48, 20, SPRITES.gold, 1.6);
+
+        // 7. 车顶瞭望塔式激光雷达小鼓包
+        for (let i = 0; i < 18; i++) {
+          const u = i / 17;
+          const x = lerp(18, 40, u);
+          const z = (u % 0.5 - 0.25) * 28;
+          const y = carRoofY(x) + 4.5 * Math.sin(u * Math.PI);
+          pushCarPt(x, y, z, SPRITES.white, 1.8, 'outline');
+        }
+
+        // 8. 门板下半身极轻量星尘（仅在腰线以下车身，绝不污染车窗！）
+        for (let i = 0; i < 280; i++) {
+          const x = lerp(-205, 208, Math.random());
+          if (Math.abs(x - 134) < 38 || Math.abs(x + 132) < 38) continue;
+          const y = lerp(22, carBeltY(x) - 2, Math.random());
+          const side = Math.random() < 0.5 ? -1 : 1;
+          const z = side * carBodyHalfW(x) * 0.98;
+          pushCarPt(x, y, z, SPRITES.goldDeep, 1.3 + Math.random() * 0.8);
+        }
+
+        // 9. 精准保留小米 SU7「光环尾灯」（土星环：底部完整贯穿 + 左右优雅弯折向上回勾，顶部开口）
+        for (let i = 0; i < 120; i++) {
+          const u = (i / 119) * 2 - 1;
+          const z = u * 78;
+          const curveX = -215 + Math.pow(Math.abs(u), 2.2) * 12;
+          const curveY = 60 + Math.pow(Math.abs(u), 2.5) * 3;
+          pushCarPt(curveX, curveY, z, SPRITES.crimson, 3.0, 'taillight');
+        }
+        for (const s of [-1, 1]) {
+          for (let i = 0; i < 42; i++) {
+            const t = i / 41;
+            const ang = t * Math.PI * 0.92;
+            const z = s * (78 - (1 - Math.cos(ang)) * 18);
+            const y = 63 + Math.sin(ang) * 9.5 + t * 4.5;
+            const x = -203 - t * 9;
+            pushCarPt(x, y, z, SPRITES.crimson, 2.7, 'taillight');
+          }
+        }
+
+        // 10. 水滴矩阵前大灯（内部横向“米”字日行灯）
+        for (const s of [-1, 1]) {
+          for (let i = 0; i < 34; i++) {
+            const u = i / 33;
+            const x = lerp(192, 214, u);
+            const z = s * lerp(72, 46, u);
+            const y = lerp(49, 41, u);
+            pushCarPt(x, y, z, SPRITES.white, 2.8, 'headlight');
+            if (i % 2 === 0) {
+              pushCarPt(x - 1, y - 4 * Math.sin(u * Math.PI), z, SPRITES.gold, 2.0, 'headlight');
+            }
+          }
+        }
+
+        // 11. 四个 3D 梅花五辐运动轮毂 + 红色刹车卡钳
+        const wheelCenters = [
+          { cx: 134, cy: 32, cz: 84 },
+          { cx: 134, cy: 32, cz: -84 },
+          { cx: -132, cy: 32, cz: 86 },
+          { cx: -132, cy: 32, cz: -86 }
+        ];
+        for (const wc of wheelCenters) {
+          for (let i = 0; i < 44; i++) {
+            const a = (i / 44) * Math.PI * 2;
+            const r = 32;
+            pushCarPt(
+              wc.cx + Math.cos(a) * r,
+              wc.cy + Math.sin(a) * r,
+              wc.cz,
+              SPRITES.gold,
+              2.1,
+              'wheel',
+              { cx: wc.cx, cy: wc.cy, cz: wc.cz, r, baseAng: a }
+            );
+          }
+          for (let spk = 0; spk < 5; spk++) {
+            const baseA = (spk / 5) * Math.PI * 2;
+            for (let k = 1; k <= 4; k++) {
+              const r = k * 6.8;
+              pushCarPt(
+                wc.cx + Math.cos(baseA) * r,
+                wc.cy + Math.sin(baseA) * r,
+                wc.cz,
+                k === 2 ? SPRITES.crimson : SPRITES.white,
+                1.8,
+                'wheel',
+                { cx: wc.cx, cy: wc.cy, cz: wc.cz, r, baseAng: baseA }
+              );
+            }
+          }
+        }
+      }
+      buildCarParticles();
+
+      // 空气动力学风洞流光束（3 条：鎏金、绯红、香槟白，沿车身流畅掠过）
+      const AERO_STREAMS = [
+        { z: 0,   yOff: 10, sprite: SPRITES.gold,    speed: 1.0, phase: 0.0 },
+        { z: 54,  yOff: 6,  sprite: SPRITES.crimson, speed: 1.12, phase: 0.35 },
+        { z: -54, yOff: 6,  sprite: SPRITES.white,   speed: 1.08, phase: 0.68 }
+      ];
+
+      // ==================== 夜空粒子大字：「2027 迎新年」 ====================
+      const textParticles = [];
+      function buildTextParticles() {
+        textParticles.length = 0;
+        const off = document.createElement('canvas');
+        off.width = 760;
+        off.height = 180;
+        const octx = off.getContext('2d');
+        octx.clearRect(0, 0, off.width, off.height);
+        octx.fillStyle = '#fff';
+        octx.font = '700 104px "PingFang SC", "Microsoft YaHei", serif';
+        octx.textAlign = 'center';
+        octx.textBaseline = 'middle';
+        octx.fillText('2027  迎新年', off.width / 2, off.height / 2);
+
+        const img = octx.getImageData(0, 0, off.width, off.height).data;
+        const step = 5;
+        for (let y = 0; y < off.height; y += step) {
+          for (let x = 0; x < off.width; x += step) {
+            const alpha = img[(y * off.width + x) * 4 + 3];
+            if (alpha > 128) {
+              // 分成左右两侧环绕星塔上方
+              const nx = (x - off.width / 2) * 0.92;
+              const ny = 245 + (off.height / 2 - y) * 0.82;
+              textParticles.push({
+                tx: nx,
+                ty: ny,
+                tz: -40 + (Math.random() - 0.5) * 30,
+                sx: nx + (Math.random() - 0.5) * 160,
+                sy: ny + (Math.random() - 0.5) * 120,
+                sz: -140 + (Math.random() - 0.5) * 120,
+                size: 1.3 + Math.random() * 1.5,
+                phase: Math.random() * Math.PI * 2,
+                sprite: Math.random() < 0.72 ? SPRITES.gold : SPRITES.rose
+              });
+            }
+          }
+        }
+      }
+      buildTextParticles();
+
+      // ==================== 烟花系统 ====================
+      const fireworks = [];
+      const fwSparks = [];
+
+      function spawnFirework(x, y, z, paletteType) {
+        const colors = [
+          [SPRITES.gold, SPRITES.white],
+          [SPRITES.crimson, SPRITES.gold],
+          [SPRITES.rose, SPRITES.white],
+          [SPRITES.goldDeep, SPRITES.gold]
+        ];
+        const pair = colors[paletteType % colors.length];
+        const count = 65 + Math.floor(Math.random() * 45);
+        for (let i = 0; i < count; i++) {
+          const theta = Math.random() * Math.PI * 2;
+          const phi = Math.acos(2 * Math.random() - 1);
+          const speed = 55 + Math.random() * 125;
+          fwSparks.push({
+            x, y, z,
+            vx: Math.sin(phi) * Math.cos(theta) * speed,
+            vy: Math.cos(phi) * speed,
+            vz: Math.sin(phi) * Math.sin(theta) * speed,
+            life: 1.0,
+            decay: 0.42 + Math.random() * 0.35,
+            size: 1.8 + Math.random() * 2.2,
+            sprite: Math.random() < 0.72 ? pair[0] : pair[1],
+            trail: []
+          });
+        }
+        playFireworkSound();
+      }
+
+      function spawnFireworkAtScreen(sx, sy) {
+        const horizonY = H * 0.62;
+        const x = (sx - W * 0.5) * (camera.dist / (Math.min(W, H) * 0.92));
+        const y = Math.max(80, (horizonY - sy) * (camera.dist / (Math.min(W, H) * 0.92)));
+        const z = (Math.random() - 0.5) * 160;
+        spawnFirework(x, y, z, Math.floor(Math.random() * 4));
+      }
+
+      function updateAndDrawFireworks(dt) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (let i = fwSparks.length - 1; i >= 0; i--) {
+          const p = fwSparks[i];
+          p.trail.push({ x: p.x, y: p.y, z: p.z });
+          if (p.trail.length > 6) p.trail.shift();
+
+          p.vx *= 0.975;
+          p.vy = p.vy * 0.975 - 48 * dt;
+          p.vz *= 0.975;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.z += p.vz * dt;
+          p.life -= p.decay * dt;
+
+          if (p.life <= 0) {
+            fwSparks.splice(i, 1);
+            continue;
+          }
+
+          const pr = project(p.x, p.y, p.z);
+          if (!pr) continue;
+          const r = p.size * pr.scale * 2.6;
+          drawGlow(p.sprite, pr.x, pr.y, r, p.life);
+
+          // 拖尾
+          for (let j = 0; j < p.trail.length; j++) {
+            const tp = project(p.trail[j].x, p.trail[j].y, p.trail[j].z);
+            if (!tp) continue;
+            const frac = (j + 1) / p.trail.length;
+            drawGlow(p.sprite, tp.x, tp.y, r * 0.6 * frac, p.life * frac * 0.45);
+          }
+
+          // 湖面倒影
+          if (p.y > 0) {
+            const ref = project(p.x, -p.y * 0.55, p.z);
+            if (ref) {
+              drawGlow(p.sprite, ref.x, ref.y, r * 0.9, p.life * 0.22);
+            }
+          }
+        }
+        ctx.restore();
+      }
+
+      // ==================== Web Audio API 新年喜庆温暖乐章（默认开启，五声音阶） ====================
+      let audioCtx = null;
+      let audioEnabled = true;
+      let musicStarted = false;
+      let musicTimer = null;
+
+      function initAudio() {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+      }
+
+      // 明亮温暖的拨弦/八音盒音色（主波 + 二次泛音，清脆喜庆不阴森）
+      function playPluck(freq, duration = 1.1, vol = 0.055) {
+        if (!audioEnabled || !audioCtx || audioCtx.state !== 'running') return;
+        const now = audioCtx.currentTime;
+        const master = audioCtx.createGain();
+        master.gain.setValueAtTime(0.0001, now);
+        master.gain.linearRampToValueAtTime(vol, now + 0.015);
+        master.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        master.connect(audioCtx.destination);
+
+        const osc1 = audioCtx.createOscillator();
+        osc1.type = 'triangle';
+        osc1.frequency.setValueAtTime(freq, now);
+        osc1.connect(master);
+
+        const osc2 = audioCtx.createOscillator();
+        const overtoneGain = audioCtx.createGain();
+        overtoneGain.gain.setValueAtTime(0.28, now);
+        osc2.type = 'sine';
+        osc2.frequency.setValueAtTime(freq * 2, now);
+        osc2.connect(overtoneGain);
+        overtoneGain.connect(master);
+
+        osc1.start(now);
+        osc2.start(now);
+        osc1.stop(now + duration + 0.05);
+        osc2.stop(now + duration + 0.05);
+      }
+
+      // 温暖大调和弦垫音
+      function playWarmPad(freqs, duration = 2.0, vol = 0.018) {
+        if (!audioEnabled || !audioCtx || audioCtx.state !== 'running') return;
+        const now = audioCtx.currentTime;
+        freqs.forEach(f => {
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f, now);
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.linearRampToValueAtTime(vol, now + 0.25);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+          osc.connect(g);
+          g.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.05);
+        });
+      }
+
+      function playFireworkSound() {
+        if (!audioEnabled || !audioCtx || audioCtx.state !== 'running') return;
+        const sparkle = [783.99, 880.0, 1046.5, 1174.66, 1318.51];
+        const f = sparkle[Math.floor(Math.random() * sparkle.length)];
+        playPluck(f, 0.7, 0.032);
+      }
+
+      // 欢快喜庆的新年五声音阶循环旋律（C大调宫商角徵羽，BPM≈112）
+      function startFestiveMusic() {
+        if (musicStarted) return;
+        musicStarted = true;
+        // 16 拍欢快迎新旋律（Hz: C5=523.25, D5=587.33, E5=659.25, G5=783.99, A5=880, C6=1046.5）
+        const melody = [
+          523.25, 659.25, 783.99, 880.00,
+          1046.50, 880.00, 783.99, 659.25,
+          587.33, 659.25, 783.99, 1046.50,
+          880.00, 783.99, 659.25, 523.25
+        ];
+        const chords = [
+          [261.63, 329.63, 392.00], // C 大调
+          [220.00, 261.63, 329.63], // Am
+          [174.61, 220.00, 261.63], // F 大调
+          [196.00, 246.94, 293.66]  // G 大调
+        ];
+        let step = 0;
+        musicTimer = setInterval(() => {
+          if (!audioEnabled || !audioCtx || audioCtx.state !== 'running') return;
+          const note = melody[step % melody.length];
+          playPluck(note, 0.95, 0.048);
+          if (step % 4 === 0) {
+            playWarmPad(chords[(step / 4) % chords.length], 2.1, 0.016);
+          }
+          step++;
+        }, 480);
+      }
+
+      // 默认尝试自动播放；若被浏览器拦截，则在用户首次点击/触摸时无缝激活
+      function tryUnlockAudio() {
+        if (!audioEnabled) return;
+        initAudio();
+        startFestiveMusic();
+      }
+      // ==================== 叙事时间轴主循环 ====================
+      let elapsed = 0;
+      let lastTime = performance.now();
+      let autoFwTimer = 0;
+      let burstTriggered = false;
+      let climaxFwTriggered = false;
+      let uiRevealed = false;
+
+      const topBadge = document.getElementById('topBadge');
+      const topRightTag = document.getElementById('topRightTag');
+      const bottomTitle = document.getElementById('bottomTitle');
+      const inviteCard = document.getElementById('inviteCard');
+
+      function resetTimeline() {
+        elapsed = 0;
+        autoFwTimer = 0;
+        burstTriggered = false;
+        climaxFwTriggered = false;
+        uiRevealed = false;
+        fwSparks.length = 0;
+        camera.targetYaw = -0.52;
+        camera.targetPitch = 0.12;
+        camera.targetDist = 1060;
+        camera.farMode = false;
+        document.getElementById('viewBtn').classList.remove('active');
+        document.getElementById('viewBtn').textContent = '远景星海';
+        topBadge.classList.remove('visible');
+        topRightTag.classList.remove('visible');
+        bottomTitle.classList.remove('visible');
+        inviteCard.classList.remove('visible');
+      }
+
+      // 绘制 Phase 1: 湖心启幕光柱与涟漪 (0 ~ 2.4s)
+      function drawPhase1Spark(t) {
+        const p = clamp(t / 2.2, 0, 1);
+        const fadeOut = t > 2.1 ? clamp(1 - (t - 2.1) / 0.6, 0, 1) : 1;
+        if (fadeOut <= 0) return;
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+
+        // 湖面涟漪圆环
+        for (let ring = 0; ring < 3; ring++) {
+          const rp = (p * 1.4 + ring * 0.28) % 1;
+          const radius = 16 + rp * 135;
+          ctx.beginPath();
+          for (let a = 0; a <= Math.PI * 2 + 0.1; a += 0.14) {
+            const pt = project(Math.cos(a) * radius, 0, Math.sin(a) * radius);
+            if (!pt) continue;
+            if (a === 0) ctx.moveTo(pt.x, pt.y);
+            else ctx.lineTo(pt.x, pt.y);
+          }
+          ctx.strokeStyle = rgba(PALETTE.gold, (1 - rp) * 0.65 * fadeOut);
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+        }
+
+        // 上升光束与核心耀斑
+        const beamH = easeOutCubic(p) * 185;
+        const base = project(0, 0, 0);
+        const top = project(0, beamH, 0);
+        if (base && top) {
+          const grad = ctx.createLinearGradient(base.x, base.y, top.x, top.y);
+          grad.addColorStop(0, rgba(PALETTE.gold, 0.05 * fadeOut));
+          grad.addColorStop(0.6, rgba(PALETTE.goldBright, 0.55 * fadeOut));
+          grad.addColorStop(1, rgba(PALETTE.white, 0.95 * fadeOut));
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(base.x, base.y);
+          ctx.lineTo(top.x, top.y);
+          ctx.stroke();
+
+          drawGlow(SPRITES.white, top.x, top.y, 44 * fadeOut, 0.95 * fadeOut);
+          drawGlow(SPRITES.gold, top.x, top.y, 85 * fadeOut, 0.55 * fadeOut);
+        }
+
+        ctx.restore();
+      }
+
+      // 绘制 Phase 2: 流光轨迹 (2.0 ~ 4.4s)
+      function drawPhase2Ribbon(t) {
+        if (t < 1.9 || t > 4.6) return;
+        const p = clamp((t - 1.9) / 2.2, 0, 1);
+        const fadeOut = t > 4.1 ? clamp(1 - (t - 4.1) / 0.5, 0, 1) : 1;
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const steps = 90;
+        const maxIdx = Math.floor(easeInOutCubic(p) * steps);
+        for (let i = 0; i <= maxIdx; i++) {
+          const u = i / steps;
+          // 优雅的 3D 环绕上升流线轨迹（呼应车轨与星轨）
+          const ang = u * Math.PI * 2.5 - Math.PI * 0.5;
+          const rad = Math.sin(u * Math.PI) * 165;
+          const x = Math.cos(ang) * rad;
+          const y = 140 + Math.sin(u * Math.PI * 2) * 70 + (1 - u) * 35;
+          const z = Math.sin(ang) * rad * 0.65;
+
+          const pr = project(x, y, z);
+          if (!pr) continue;
+          const tailFade = clamp(1 - (maxIdx - i) / 55, 0.12, 1);
+          const sp = i % 3 === 0 ? SPRITES.crimson : SPRITES.gold;
+          drawGlow(sp, pr.x, pr.y, (4 + tailFade * 8) * pr.scale, tailFade * fadeOut * 0.85);
+        }
+
+        // 流星头部高亮
+        const hu = easeInOutCubic(p);
+        const hang = hu * Math.PI * 2.5 - Math.PI * 0.5;
+        const hrad = Math.sin(hu * Math.PI) * 165;
+        const head = project(
+          Math.cos(hang) * hrad,
+          140 + Math.sin(hu * Math.PI * 2) * 70 + (1 - hu) * 35,
+          Math.sin(hang) * hrad * 0.65
+        );
+        if (head) {
+          drawGlow(SPRITES.white, head.x, head.y, 26 * fadeOut, fadeOut);
+          drawGlow(SPRITES.gold, head.x, head.y, 58 * fadeOut, 0.65 * fadeOut);
+        }
+        ctx.restore();
+      }
+
+      // 绘制核心 3D 粒子群（爆裂 -> 展翼 -> 3D 粒子轿跑）
+      function drawCarSystem(t) {
+        if (t < 4.1) return;
+
+        // 阶段权重计算
+        const burstP = easeOutCubic((t - 4.1) / 1.1);       // 4.1 ~ 5.2s 炸裂
+        const wingP  = easeInOutCubic((t - 5.0) / 1.4);     // 5.0 ~ 6.4s 展翼
+        const carP   = easeInOutCubic((t - 6.8) / 2.2);     // 6.8 ~ 9.0s 汇聚成 3D 轿跑
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+
+        // 1. 轿跑底部鎏金能量展台光环（成车后显现）
+        if (t > 7.8) {
+          const ringAlpha = easeOutCubic((t - 7.8) / 1.4);
+          for (const rad of [235, 258]) {
+            ctx.beginPath();
+            for (let a = 0; a <= Math.PI * 2 + 0.1; a += 0.1) {
+              const pt = project(Math.cos(a) * rad, 2, Math.sin(a) * rad * 0.62);
+              if (!pt) continue;
+              if (a === 0) ctx.moveTo(pt.x, pt.y);
+              else ctx.lineTo(pt.x, pt.y);
+            }
+            ctx.strokeStyle = rgba(rad === 235 ? PALETTE.gold : PALETTE.crimsonSoft, 0.32 * ringAlpha);
+            ctx.lineWidth = rad === 235 ? 1.5 : 1.0;
+            ctx.stroke();
+          }
+        }
+
+        // 2. 渲染全部 3D 轿跑粒子
+        const wheelSpin = t * 2.8;
+        for (let i = 0; i < carParticles.length; i++) {
+          const p = carParticles[i];
+          let tx = p.tx, ty = p.ty, tz = p.tz;
+
+          // 轮毂粒子平滑旋转
+          if (p.role === 'wheel' && p.wheelMeta && carP > 0.6) {
+            const a = p.wheelMeta.baseAng - wheelSpin;
+            tx = p.wheelMeta.cx + Math.cos(a) * p.wheelMeta.r;
+            ty = p.wheelMeta.cy + Math.sin(a) * p.wheelMeta.r;
+          }
+
+          let x, y, z, sprite = p.sprite;
+          if (t < 5.0) {
+            x = p.bx * burstP;
+            y = lerp(140, p.by, burstP);
+            z = p.bz * burstP;
+          } else if (t < 6.8) {
+            x = lerp(p.bx, p.wx, wingP);
+            y = lerp(p.by, p.wy, wingP);
+            z = lerp(p.bz, p.wz, wingP);
+            if (wingP > 0.35) sprite = p.wingSprite;
+          } else {
+            x = lerp(p.wx, tx, carP);
+            y = lerp(p.wy, ty, carP);
+            z = lerp(p.wz, tz, carP);
+          }
+
+          const pr = project(x, y, z);
+          if (!pr) continue;
+
+          // 3D 深度明暗衰减：面向相机一侧清晰锐利，背面柔和暗淡，彻底消除正背面穿插糊成一团
+          const depthFade = carP > 0.5 ? clamp(1 - (pr.zCam + 40) / 260, 0.20, 1.0) : 1.0;
+
+          const isLight = p.role === 'headlight' || p.role === 'taillight';
+          const twinkle = isLight
+            ? 0.88 + 0.12 * Math.sin(t * 3.5 + p.phase)
+            : 0.62 + 0.38 * Math.sin(t * p.twinkleSpeed + p.phase);
+          // 精细化粒子光晕尺寸，呈现锐利星尘线框质感
+          const radius = p.size * pr.scale * (isLight ? 1.85 : 1.32);
+          drawGlow(sprite, pr.x, pr.y, radius, twinkle * depthFade * (isLight ? 0.96 : 0.88));
+
+          // 湖面镜像倒影
+          if (i % 4 === 0 && y > 4) {
+            const ref = project(x, -y * 0.45, z);
+            if (ref) {
+              drawGlow(sprite, ref.x, ref.y, radius * 0.85, twinkle * depthFade * (isLight ? 0.28 : 0.14));
+            }
+          }
+        }
+
+        // 3. 前大灯远光光晕 & 贯穿式绯红尾灯霓虹光晕 (9.2s 点亮)
+        if (t > 9.0) {
+          const lightP = easeOutCubic((t - 9.0) / 1.0);
+          // 两侧前大灯耀斑
+          for (const s of [-1, 1]) {
+            const hl = project(202, 54, s * 54);
+            if (hl) {
+              drawGlow(SPRITES.white, hl.x, hl.y, 26 * hl.scale * lightP, 0.95 * lightP);
+              drawGlow(SPRITES.gold, hl.x, hl.y, 58 * hl.scale * lightP, 0.45 * lightP);
+            }
+          }
+          // 车尾贯穿式绯红尾灯柔光
+          for (const zOff of [-48, 0, 48]) {
+            const tl = project(-202, 74, zOff);
+            if (tl) {
+              drawGlow(SPRITES.crimson, tl.x, tl.y, 38 * tl.scale * lightP, 0.55 * lightP);
+            }
+          }
+        }
+
+        // 4. 空气动力学风洞流光束 (7.8s 开始沿车身流畅掠过)
+        if (t > 7.8) {
+          const streamAlpha = easeOutCubic((t - 7.8) / 1.2);
+          for (const st of AERO_STREAMS) {
+            const headU = ((t * 0.42 * st.speed + st.phase) % 1.35) - 0.15;
+            const segs = 46;
+            for (let k = 0; k < segs; k++) {
+              const u = headU - (k / segs) * 0.48;
+              if (u < 0 || u > 1) continue;
+              // 从车头前方 +270 掠过车顶到车尾后方 -290
+              const x = lerp(275, -295, u);
+              let y;
+              if (x > 210) {
+                y = 42 + (275 - x) * 0.1;
+              } else if (x >= -205) {
+                y = carRoofY(x) + st.yOff;
+              } else {
+                // 车尾优雅尾流波纹
+                const tailT = (-205 - x) / 90;
+                y = 74 + Math.sin(tailT * 4.5 - t * 4) * 8 * tailT;
+              }
+              const pr = project(x, y, st.z);
+              if (!pr) continue;
+              const fade = (1 - k / segs) * Math.sin(u * Math.PI);
+              drawGlow(st.sprite, pr.x, pr.y, (3.2 + fade * 4.5) * pr.scale, fade * streamAlpha * 0.85);
+            }
+          }
+        }
+
+        ctx.restore();
+      }
+
+      // 绘制夜空粒子文字：「2027 迎新年」(11.2s 汇聚显现)
+      function drawSkyText(t) {
+        if (t < 11.2) return;
+        const p = easeOutCubic((t - 11.2) / 1.8);
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (const tp of textParticles) {
+          const x = lerp(tp.sx, tp.tx, p);
+          const y = lerp(tp.sy, tp.ty, p) + Math.sin(t * 1.6 + tp.phase) * 1.2;
+          const z = lerp(tp.sz, tp.tz, p);
+          const pr = project(x, y, z);
+          if (!pr) continue;
+          const a = p * (0.55 + 0.45 * Math.sin(t * 2.4 + tp.phase));
+          drawGlow(tp.sprite, pr.x, pr.y, tp.size * pr.scale * 2.0, a * 0.85);
+        }
+        ctx.restore();
+      }
+
+      // 绘制湖面星海 + 飘落鎏金星屑
+      function drawAtmosphere(t, dt) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+
+        // 湖面 3D 星海（在成塔后渐显，远景视角极其震撼）
+        const seaAlpha = clamp((t - 7.5) / 2.5, 0, 1);
+        if (seaAlpha > 0.01) {
+          for (const ls of lakeStars) {
+            const pr = project(ls.x, -2, ls.z);
+            if (!pr) continue;
+            const tw = 0.35 + 0.65 * Math.sin(t * 1.8 + ls.phase);
+            drawGlow(ls.sprite, pr.x, pr.y, ls.size * pr.scale * 2.0, tw * seaAlpha * 0.55);
+          }
+        }
+
+        // 漫天飘落鎏金星屑
+        for (const d of snowDust) {
+          d.x += d.vx * dt;
+          d.y += d.vy * dt;
+          if (d.y > 1.02) { d.y = -0.02; d.x = Math.random(); }
+          if (d.x < -0.05) d.x = 1.05;
+          if (d.x > 1.05) d.x = -0.05;
+          drawGlow(d.isCrimson ? SPRITES.rose : SPRITES.gold, d.x * W, d.y * H, d.r * 2.2, d.alpha);
+        }
+
+        ctx.restore();
+      }
+
+      function tick(now) {
+        const dt = Math.min((now - lastTime) / 1000, 0.05);
+        lastTime = now;
+        elapsed += dt;
+
+        // 相机平滑插值 + 缓慢自动公转
+        if (!camera.dragging && elapsed > 6.5) {
+          camera.targetYaw += dt * 0.14;
+        }
+        camera.yaw = lerp(camera.yaw, camera.targetYaw, 0.06);
+        camera.pitch = lerp(camera.pitch, camera.targetPitch, 0.06);
+        camera.dist = lerp(camera.dist, camera.targetDist, 0.05);
+
+        // 关键时间节点触发烟花与 UI
+        if (!burstTriggered && elapsed > 4.15) {
+          burstTriggered = true;
+          spawnFirework(0, 150, 0, 0);
+        }
+        if (!climaxFwTriggered && elapsed > 10.1) {
+          climaxFwTriggered = true;
+          spawnFirework(-180, 250, -60, 0);
+          setTimeout(() => spawnFirework(190, 265, -40, 1), 260);
+          setTimeout(() => spawnFirework(-90, 310, -100, 2), 580);
+          setTimeout(() => spawnFirework(120, 295, -90, 3), 880);
+        }
+        if (!uiRevealed && elapsed > 11.4) {
+          uiRevealed = true;
+          topBadge.classList.add('visible');
+          topRightTag.classList.add('visible');
+          bottomTitle.classList.add('visible');
+          inviteCard.classList.add('visible');
+        }
+
+        // 盛典常态周期性烟花
+        if (elapsed > 12.5) {
+          autoFwTimer += dt;
+          if (autoFwTimer > 2.8) {
+            autoFwTimer = 0;
+            const side = Math.random() < 0.5 ? -1 : 1;
+            spawnFirework(
+              side * (120 + Math.random() * 140),
+              210 + Math.random() * 120,
+              -80 + Math.random() * 120,
+              Math.floor(Math.random() * 4)
+            );
+          }
+        }
+
+        // 渲染全场景
+        drawBackground(elapsed);
+        drawAtmosphere(elapsed, dt);
+        drawPhase1Spark(elapsed);
+        drawPhase2Ribbon(elapsed);
+        drawCarSystem(elapsed);
+        drawSkyText(elapsed);
+        updateAndDrawFireworks(dt);
+
+        requestAnimationFrame(tick);
+      }
+
+      // ==================== 交互按钮绑定 ====================
+      document.getElementById('replayBtn').addEventListener('click', resetTimeline);
+
+      document.getElementById('fireworkBtn').addEventListener('click', () => {
+        spawnFirework(-160 + Math.random() * 320, 210 + Math.random() * 110, -60, Math.floor(Math.random() * 4));
+      });
+
+      const viewBtn = document.getElementById('viewBtn');
+      viewBtn.addEventListener('click', () => {
+        camera.farMode = !camera.farMode;
+        camera.targetDist = camera.farMode ? 1560 : 1060;
+        camera.targetPitch = camera.farMode ? 0.22 : 0.12;
+        viewBtn.classList.toggle('active', camera.farMode);
+        viewBtn.textContent = camera.farMode ? '近景轿跑' : '远景星海';
+      });
+
+      const cardToggleBtn = document.getElementById('cardToggleBtn');
+      cardToggleBtn.addEventListener('click', () => {
+        const hidden = inviteCard.classList.toggle('hidden-by-user');
+        inviteCard.classList.toggle('manual',!hidden);
+        cardToggleBtn.textContent = hidden ? '活动详情' : '隐藏卡片';
+      });
+
+      const audioBtn = document.getElementById('audioBtn');
+      audioBtn.addEventListener('click', () => {
+        initAudio();
+        audioEnabled = !audioEnabled;
+        audioBtn.textContent = audioEnabled ? '新年乐章：开' : '新年乐章：关';
+        audioBtn.classList.toggle('active', audioEnabled);
+        if (audioEnabled) {
+          startFestiveMusic();
+          playPluck(783.99, 0.9, 0.05);
+        }
+      });
+
+
+const gate=document.querySelector('#gate'), full=document.querySelector('#full');
+function expand(){
+ try{const el=document.documentElement;
+ const fn=el.requestFullscreen||el.webkitRequestFullscreen;
+ if(fn) Promise.resolve(fn.call(el)).catch(()=>full.style.display='none');
+ else full.style.display='none'}catch(e){full.style.display='none'}
+}
+full.onclick=()=>document.fullscreenElement?document.exitFullscreen():expand();
+document.onfullscreenchange=()=>full.textContent=document.fullscreenElement?'退出全屏':'全屏';
+let timer;
+function showBar(){
+ document.body.classList.remove('quiet');
+ clearTimeout(timer);timer=setTimeout(()=>document.body.classList.add('quiet'),5500)
+}
+inviteCard.classList.add('hidden-by-user');
+cardToggleBtn.textContent='活动详情';
+document.querySelector('#enter').onclick=()=>{
+ gate.remove();expand();
+ try{tryUnlockAudio()}catch(e){audioEnabled=false;audioBtn.style.display='none'}
+ lastTime=performance.now();requestAnimationFrame(tick);
+ showBar();window.addEventListener('pointerdown',showBar);
+};
+document.addEventListener('visibilitychange',()=>{
+ if(audioCtx && audioEnabled) (document.hidden?audioCtx.suspend():audioCtx.resume()).catch(()=>{});
+});
+    })();
+  </script>
+</body>
+</html>
